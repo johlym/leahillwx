@@ -11,9 +11,9 @@ StrongMigrations.statement_timeout = 1.hour
 # Outdated statistics can sometimes hurt performance
 StrongMigrations.auto_analyze = true
 
-# Set the version of the production database
-# so the right checks are run in development
-StrongMigrations.target_version = 15
+# Production is PlanetScale Postgres 18. Development and test checks follow
+# this version instead of the local server.
+StrongMigrations.target_version = 18
 
 # Add custom checks
 # StrongMigrations.add_check do |method, args|
