@@ -29,13 +29,17 @@ gem "redis", ">= 5.4"
 # nokogiri GHSA-4p39-36wj-23h4, GHSA-v995-44v6-5fqm, GHSA-3w22-6jfg-527w.
 # rails-html-sanitizer GHSA-cpgf-5mjf-73p7, GHSA-h7wh-q2qr-458c.
 # msgpack CVE-2026-126366 (JRuby unpacker, GHSA-73v3-wf97-vpgj).
+# rack CVE-2026-142590, CVE-2026-142594, GHSA-58mf-c3jj-277p.
+# websocket-driver CVE-2026-140015, GHSA-pf93-24xc-xgxc.
 gem "addressable", ">= 2.9.1"
 gem "crass", ">= 1.0.8"
 gem "erb", ">= 6.0.7"
 gem "msgpack", ">= 1.8.7"
 gem "nokogiri", ">= 1.19.5"
+gem "rack", ">= 3.2.9"
 gem "rails-html-sanitizer", ">= 1.7.2"
 gem "resolv", ">= 0.7.2"
+gem "websocket-driver", ">= 0.9.1"
 gem "zlib", ">= 3.2.3"
 gem "rack-attack", "~> 6.7"
 gem "sentry-rails"
