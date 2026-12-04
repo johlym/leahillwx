@@ -1,8 +1,9 @@
 # Mark existing migrations as safe
 StrongMigrations.start_after = 20260715224630
 
-# Set timeouts for migrations
-# If you use PgBouncer in transaction mode, delete these lines and set timeouts on the database user
+# Set timeouts for migrations.
+# Release runs db:migrate on the direct connection (port 5432), not PgBouncer,
+# so these session SET timeouts survive. Do not point that command at the pooler.
 StrongMigrations.lock_timeout = 10.seconds
 StrongMigrations.statement_timeout = 1.hour
 
