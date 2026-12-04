@@ -36,6 +36,15 @@ module Leahillwx
     # Station / site local timezone. Date.current and Time.zone then
     # reflect Pacific calendar days (critical for almanac + sky arc).
     config.time_zone = "America/Los_Angeles"
+
+    # PlanetScale Insights reads SQLCommenter comments. `release` is
+    # "Release <HEROKU_RELEASE_VERSION>" from Heroku runtime dyno metadata.
+    # A blank version leaves that tag off. Production turns the tags on.
+    config.active_record.query_log_tags_format = :sqlcommenter
+    config.active_record.query_log_tags += [
+      { release: -> { QueryReleaseTag.value } }
+    ]
+
     config.middleware.use Rack::Attack
     # config.eager_load_paths << Rails.root.join("extras")
   end

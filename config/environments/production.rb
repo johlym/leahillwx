@@ -56,6 +56,12 @@ Rails.application.configure do
   # Only use :id for inspections in production.
   config.active_record.attributes_for_inspect = [ :id ]
 
+  # Send SQLCommenter tags to PlanetScale, including
+  # release='Release <HEROKU_RELEASE_VERSION>'. Enabling query log tags also
+  # disables prepared statements; the PlanetScale pooler already requires that.
+  config.active_record.query_log_tags_enabled = true
+  config.active_record.query_log_tags_format = :sqlcommenter
+
   # ActionCable allowed request origins
   config.action_cable.allowed_request_origins = [
     "https://lhwx-e1aba94eba7d.herokuapp.com",
