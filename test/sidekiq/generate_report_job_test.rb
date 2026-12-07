@@ -1,4 +1,5 @@
 require "test_helper"
+require "sidekiq/testing"
 
 class GenerateReportJobTest < ActiveSupport::TestCase
   test "should default to yesterday when no date provided" do
@@ -42,5 +43,18 @@ class GenerateReportJobTest < ActiveSupport::TestCase
 
     report = Report.find_by(year: 2024, month: 2)
     assert_not_nil report
+  end
+
+  test "does not enqueue year or all-time record scans" do
+    Sidekiq::Testing.fake! do
+      GenerateYearRecordsJob.clear
+      GenerateAllTimeRecordsJob.clear
+
+      GenerateReportJob.new.perform(Date.new(2024, 6, 1))
+      GenerateReportJob.new.perform(Time.zone.today)
+
+      assert_empty GenerateYearRecordsJob.jobs
+      assert_empty GenerateAllTimeRecordsJob.jobs
+    end
   end
 end

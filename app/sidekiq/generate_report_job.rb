@@ -21,11 +21,10 @@ class GenerateReportJob
       Rails.logger.info "  - Partial day: #{entry.partial_period}"
       Rails.logger.info "  - Processing time: #{processing_time} seconds"
 
-      unless entry.partial_period
-        Rails.logger.info "GenerateReportJob: Day is complete — enqueuing records recalculation"
-        GenerateYearRecordsJob.perform_async(target_date.year)
-        GenerateAllTimeRecordsJob.perform_async
-      end
+      # Year and all-time records run on their own schedule
+      # (GenerateYearRecordsJob at 08:02 UTC, GenerateAllTimeRecordsJob at
+      # 08:06 UTC). Enqueueing them from here made the hourly refresh of
+      # today rescan weather_measurements for the rest of the day.
 
       # On the 1st of the month, also finalize previous month if missing last day
       if target_date.day == 1
