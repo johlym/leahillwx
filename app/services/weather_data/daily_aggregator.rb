@@ -3,8 +3,6 @@ module WeatherData
     include WeatherUnitConversions
     include WindVectorAveraging
 
-    EXPECTED_MEASUREMENTS_PER_DAY = 1440
-
     attr_reader :date, :measurements
 
     def initialize(date)
@@ -70,7 +68,7 @@ module WeatherData
         high_pressure_time: nil,
         low_pressure: nil,
         low_pressure_time: nil,
-        partial_period: false
+        partial_period: partial_day?
       }
     end
 
@@ -148,8 +146,11 @@ module WeatherData
       end
     end
 
+    # A Pacific date that is still today is partial. A finished date is
+    # complete. The station writes several thousand rows a day, so treating
+    # 80% of 1,440 samples as "done" marked today complete by mid-morning.
     def partial_day?
-      measurements.count < (EXPECTED_MEASUREMENTS_PER_DAY * 0.8)
+      @date >= Time.zone.today
     end
 
     def format_time(datetime)

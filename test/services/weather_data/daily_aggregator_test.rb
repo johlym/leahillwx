@@ -35,6 +35,28 @@ class WeatherData::DailyAggregatorTest < ActiveSupport::TestCase
     end
   end
 
+  test "a finished Pacific date is complete with only a few samples" do
+    entry = WeatherData::DailyAggregator.new(@date).aggregate
+
+    assert_equal false, entry.partial_period
+  end
+
+  test "today stays partial before any samples arrive" do
+    entry = WeatherData::DailyAggregator.new(Time.zone.today).aggregate
+
+    assert_equal true, entry.partial_period
+  end
+
+  test "today stays partial after samples arrive" do
+    zone = Time.zone
+    date = zone.today
+    create_reading(zone.local(date.year, date.month, date.day, 12, 0, 0), rain_day: 0.0)
+
+    entry = WeatherData::DailyAggregator.new(date).aggregate
+
+    assert_equal true, entry.partial_period
+  end
+
   test "should update existing entry" do
     report = Report.create!(year: @date.year, month: @date.month)
     entry = report.entries.create!(day: 15, mean_temp: 40.0)

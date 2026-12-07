@@ -52,8 +52,27 @@ class QueryReleaseTagTest < ActiveSupport::TestCase
         sql = probe_sql
         assert_includes sql, "/*application='Leahillwx'*/"
         refute_includes sql, "release="
+        refute_includes sql, "job="
+        refute_includes sql, "queue="
       end
     end
+  end
+
+  test "sidekiq context adds job and queue tags" do
+    with_heroku_release("v87") do
+      SidekiqQueryTags.wrap(job: "GenerateAllTimeRecordsJob", queue: "default") do
+        with_query_log_tags do
+          sql = probe_sql
+          assert_includes sql, "application='Leahillwx'"
+          assert_includes sql, "job='GenerateAllTimeRecordsJob'"
+          assert_includes sql, "queue='default'"
+          assert_includes sql, "release='Release%20v87'"
+        end
+      end
+    end
+
+    assert_nil SidekiqQueryTags.job
+    assert_nil SidekiqQueryTags.queue
   end
 
   private

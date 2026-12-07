@@ -15,7 +15,9 @@ class WeatherMeasurements::TotalCountTest < ActiveSupport::TestCase
   test "increment updates the cached count without recounting" do
     baseline = WeatherMeasurements::TotalCount.read
 
-    assert_equal baseline + 3, WeatherMeasurements::TotalCount.increment!(by: 3)
+    assert_equal 0, count_star_queries {
+      assert_equal baseline + 3, WeatherMeasurements::TotalCount.increment!(by: 3)
+    }
     assert_equal baseline + 3, WeatherMeasurements::TotalCount.read
   end
 
@@ -54,11 +56,30 @@ class WeatherMeasurements::TotalCountTest < ActiveSupport::TestCase
     WeatherMeasurements::TotalCount.clear!
     expected = WeatherMeasurement.count
 
-    assert_equal expected, WeatherMeasurements::TotalCount.increment!(by: 1)
+    assert_equal 1, count_star_queries {
+      assert_equal expected, WeatherMeasurements::TotalCount.increment!(by: 1)
+    }
     assert_equal expected, WeatherMeasurements::TotalCount.read
   end
 
+  test "a second create does not recount the table" do
+    create_measurement!(reading_date_time: Time.current)
+
+    assert_equal 0, count_star_queries {
+      create_measurement!(reading_date_time: 1.minute.from_now)
+    }
+    assert_equal WeatherMeasurement.count, WeatherMeasurements::TotalCount.read
+  end
+
   private
+
+  def count_star_queries
+    queries = []
+    callback = lambda { |*, payload| queries << payload[:sql].to_s }
+    ActiveSupport::Notifications.subscribed(callback, "sql.active_record") { yield }
+    queries.count { |sql| sql.match?(/SELECT COUNT\(\*\)/i) && sql.include?("weather_measurements") }
+  end
+
 
   def create_measurement!(**attrs)
     WeatherMeasurement.create!(

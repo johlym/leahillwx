@@ -42,7 +42,9 @@ module Leahillwx
     # A blank version leaves that tag off. Production turns the tags on.
     config.active_record.query_log_tags_format = :sqlcommenter
     config.active_record.query_log_tags += [
-      { release: -> { QueryReleaseTag.value } }
+      { release: -> { QueryReleaseTag.value } },
+      { job: -> { SidekiqQueryTags.job } },
+      { queue: -> { SidekiqQueryTags.queue } }
     ]
 
     config.middleware.use Rack::Attack

@@ -29,7 +29,7 @@ class RootController < ApplicationController
   end
 
   def about
-    @weather_measurement_count = WeatherMeasurement.count
+    @weather_measurement_count = WeatherMeasurements::TotalCount.read
     @first_weather_measurement = WeatherMeasurement.order(reading_date_time: :asc).first
   end
 
