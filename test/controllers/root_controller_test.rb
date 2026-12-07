@@ -179,4 +179,18 @@ class RootControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_match(/First measurement:\s*None yet/, response.body)
   end
+
+  test "about shows the cached measurement total" do
+    Sidekiq.redis { |redis| redis.set(WeatherMeasurements::TotalCount.redis_key, 42) }
+
+    queries = []
+    callback = lambda { |*, payload| queries << payload[:sql].to_s }
+    ActiveSupport::Notifications.subscribed(callback, "sql.active_record") do
+      get about_url
+    end
+
+    assert_response :success
+    assert_match(/Number of weather measurements:\s*42/, response.body)
+    assert_empty queries.grep(/SELECT COUNT\(\*\)/i)
+  end
 end

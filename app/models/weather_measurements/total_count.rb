@@ -20,9 +20,13 @@ module WeatherMeasurements
       return read if by.zero?
 
       Sidekiq.redis do |redis|
-        # SET NX seeds the absolute table count (the new row is already
-        # persisted). Never overwrite an existing key — a GET-then-SET
-        # race used to clobber increments from concurrent writers.
+        # Every insert calls this. Count the table only while seeding a
+        # missing key — passing the count into SET evaluates it every time.
+        # SET NX still refuses to clobber a key another writer just seeded.
+        if redis.get(redis_key)
+          next redis.incrby(redis_key, by).to_i
+        end
+
         seeded = redis.set(redis_key, WeatherMeasurement.count, nx: true)
         next Integer(redis.get(redis_key)) if seeded
 
