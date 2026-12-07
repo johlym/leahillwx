@@ -2,6 +2,7 @@
 
 require Rails.root.join("lib/sentry_job_metrics")
 require Rails.root.join("lib/sentry_sidekiq_stats_poller")
+require Rails.root.join("lib/sidekiq_query_tags")
 
 redis_config = {
   url: ENV["REDIS_URL"] || "redis://localhost:6379/0",
@@ -14,6 +15,7 @@ Sidekiq.configure_server do |config|
   config.redis = redis_config
 
   config.server_middleware do |chain|
+    chain.add SidekiqQueryTags
     chain.add SentryJobMetrics
 
     # Development and test only. Prosopite is not bundled in production.
