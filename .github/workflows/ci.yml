@@ -94,14 +94,14 @@ jobs:
 
       - name: Comment scan findings on PR
         if: always() && github.event_name == 'pull_request' && steps.comment.outputs.has_findings == 'true'
-        uses: marocchino/sticky-pull-request-comment@v3
+        uses: marocchino/sticky-pull-request-comment@v4
         with:
           header: scan-ruby
           path: comment-body.md
 
       - name: Remove stale scan comment when clean
         if: always() && github.event_name == 'pull_request' && steps.comment.outputs.has_findings == 'false'
-        uses: marocchino/sticky-pull-request-comment@v3
+        uses: marocchino/sticky-pull-request-comment@v4
         with:
           header: scan-ruby
           delete: true
