@@ -15,7 +15,7 @@ module Records
     private
 
     def highest_and_lowest_pressure
-      highest = @measurements
+      highest = plausible_measurements
         .select(:reading_date_time, Arel.sql("#{qff_sql} AS qff"))
         .order(Arel.sql("#{qff_sql} DESC"))
         .limit(1)
@@ -23,7 +23,7 @@ module Records
       @record.highest_pressure = highest&.qff
       @record.highest_pressure_at = highest&.reading_date_time
 
-      lowest = @measurements
+      lowest = plausible_measurements
         .select(:reading_date_time, Arel.sql("#{qff_sql} AS qff"))
         .order(Arel.sql("#{qff_sql} ASC"))
         .limit(1)
@@ -33,7 +33,7 @@ module Records
     end
 
     def largest_pressure_swing
-      largest_swing = @measurements
+      largest_swing = plausible_measurements
         .select("#{Records::MeasurementScope::PACIFIC_DATE_SQL} as date, MAX(#{qff_sql}) as max_qff, MIN(#{qff_sql}) as min_qff")
         .group(Records::MeasurementScope::PACIFIC_DATE_SQL)
         .order(Arel.sql("MAX(#{qff_sql}) - MIN(#{qff_sql}) DESC"))
@@ -44,6 +44,11 @@ module Records
         @record.largest_pressure_swing = largest_swing.max_qff - largest_swing.min_qff
         @record.largest_pressure_swing_date = largest_swing.date
       end
+    end
+
+    def plausible_measurements
+      qff = Arel.sql(qff_sql)
+      @measurements.where(qff.gteq(SeaLevelPressure::PLAUSIBLE_HPA.begin).and(qff.lteq(SeaLevelPressure::PLAUSIBLE_HPA.end)))
     end
 
     def qff_sql

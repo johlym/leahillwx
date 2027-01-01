@@ -79,8 +79,9 @@ module WeatherData
       high_measurement = measurements.max_by(&:temperature)
       low_measurement = measurements.min_by(&:temperature)
       gust_measurement = measurements.max_by(&:gust_speed)
-      high_pressure_measurement = measurements.max_by(&:sea_level_pressure_qff)
-      low_pressure_measurement = measurements.min_by(&:sea_level_pressure_qff)
+      pressure_measurements = measurements.select { |m| SeaLevelPressure.plausible?(m.sea_level_pressure_qff) }
+      high_pressure_measurement = pressure_measurements.max_by(&:sea_level_pressure_qff)
+      low_pressure_measurement = pressure_measurements.min_by(&:sea_level_pressure_qff)
 
       wind_dir_degrees = self.class.calculate_dominant_wind_direction(measurements)
       wind_dir_compass = degrees_to_compass(wind_dir_degrees)
@@ -88,8 +89,8 @@ module WeatherData
       wind_speeds_mps = measurements.map(&:wind_speed)
       avg_wind_speed_mps = wind_speeds_mps.sum / wind_speeds_mps.size
 
-      pressures = measurements.map(&:sea_level_pressure_qff)
-      mean_pressure = pressures.sum / pressures.size
+      pressures = pressure_measurements.map(&:sea_level_pressure_qff)
+      mean_pressure = pressures.any? ? (pressures.sum / pressures.size) : nil
 
       # Match the homepage: the station's counter at the last reading, not the
       # peak. A spike or a pre-reset carryover from yesterday must not stick.
@@ -113,10 +114,10 @@ module WeatherData
         wind_dir: wind_dir_degrees,
         wind_dir_compass: wind_dir_compass,
         mean_pressure: mean_pressure,
-        high_pressure: high_pressure_measurement.sea_level_pressure_qff,
-        high_pressure_time: format_time(high_pressure_measurement.reading_date_time),
-        low_pressure: low_pressure_measurement.sea_level_pressure_qff,
-        low_pressure_time: format_time(low_pressure_measurement.reading_date_time)
+        high_pressure: high_pressure_measurement&.sea_level_pressure_qff,
+        high_pressure_time: format_time(high_pressure_measurement&.reading_date_time),
+        low_pressure: low_pressure_measurement&.sea_level_pressure_qff,
+        low_pressure_time: format_time(low_pressure_measurement&.reading_date_time)
       }
     end
 

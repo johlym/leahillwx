@@ -96,7 +96,8 @@ module Trends
           yUnit: " in",
           yLabel: "Rain year-to-date (in)",
           decimals: 2,
-          hideLegend: true
+          hideLegend: true,
+          beginAtZero: true
         }
       }
     end
@@ -108,6 +109,9 @@ module Trends
       series = Aqi.daily_averages(from: from, to: to)
       return nil if series.blank?
 
+      # A line with one or two days and radius 0 draws nothing.
+      point_radius = series.size < 3 ? 3 : 0
+
       {
         type: "line",
         data: {
@@ -118,7 +122,7 @@ module Trends
               data: series.map { |row| row[:epa_aqi] },
               borderWidth: 2,
               tension: 0.2,
-              pointRadius: 0,
+              pointRadius: point_radius,
               color: "rgb(255, 126, 0)",
               yAxisID: "y"
             },
@@ -127,7 +131,7 @@ module Trends
               data: series.map { |row| row[:pm2_5] },
               borderWidth: 2,
               tension: 0.2,
-              pointRadius: 0,
+              pointRadius: point_radius,
               color: "rgb(143, 63, 151)",
               yAxisID: "y2",
               dashed: true

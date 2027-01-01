@@ -21,6 +21,14 @@ class SeaLevelPressure
   ELEVATION_COEFFICIENT = 1.313e-5
   FEET_TO_METERS = 0.3048
   QFF_SCALE = 29.263
+  # Station dropouts and stuck sensors land well outside this band.
+  # World sea-level records sit near 870–1085 hPa; 850–1085 keeps a margin
+  # without treating a 0 hPa or 400 hPa glitch as weather.
+  PLAUSIBLE_HPA = 850.0..1085.0
+
+  def self.plausible?(hpa)
+    hpa.present? && PLAUSIBLE_HPA.cover?(hpa.to_f)
+  end
 
   def self.elevation_ft
     ENV.fetch("LOCATION_ELEVATION_FT", DEFAULT_ELEVATION_FT.to_s).to_f

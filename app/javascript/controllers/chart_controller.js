@@ -205,6 +205,11 @@ export default class extends Controller {
       if (typeof ds.colorAlpha === "number") {
         color = withAlpha(color, ds.colorAlpha)
       }
+      const visibleCount = (ds.data || []).filter((v) => v !== null && v !== undefined).length
+      // A line with one or two points and radius 0 draws nothing. Keep those
+      // readings visible (AQI on January 1 is the usual case).
+      const sparse = visibleCount > 0 && visibleCount < 3
+      const pointRadius = sparse ? Math.max(ds.pointRadius ?? 0, 3) : (ds.pointRadius ?? 0)
       const base = {
         label: ds.label,
         data: ds.data,
@@ -214,7 +219,7 @@ export default class extends Controller {
           : color,
         borderWidth: ds.borderWidth ?? 2,
         borderDash: ds.dashed ? [6, 4] : undefined,
-        pointRadius: ds.pointRadius ?? 0,
+        pointRadius,
         pointHoverRadius: ds.pointHoverRadius ?? 5,
         pointHitRadius: ds.pointHitRadius ?? 8,
         tension: ds.tension ?? 0.25,
