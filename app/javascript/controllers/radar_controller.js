@@ -90,11 +90,11 @@ export default class extends Controller {
       fadeAnimation: false,
     })
 
+    // Show the bar before basemap setup. MapLibre creates its WebGL context
+    // during setView, and a missing context used to abort connect() first.
+    this.beginLoadProgress()
     this.addBasemap()
-
-    // Zoom 7 matches LibreWXR regional tiles around the station
-    // (e.g. /v2/radar/.../256/7/21/43/...).
-    this.map.setView([ this.latValue, this.lonValue ], 7)
+    this.applyInitialView()
 
     this.addSiteMarkers()
 
@@ -159,7 +159,40 @@ export default class extends Controller {
     this.siteMarkers.clear()
   }
 
+  // Zoom 7 matches LibreWXR regional tiles around the station
+  // (e.g. /v2/radar/.../256/7/21/43/...).
+  applyInitialView() {
+    try {
+      this.map.setView([ this.latValue, this.lonValue ], 7)
+    } catch (error) {
+      if (this.basemapFallback) throw error
+      console.warn("Radar vector basemap failed to initialize", error)
+      this.addEsriBasemapFallback()
+      this.map.setView([ this.latValue, this.lonValue ], 7)
+    }
+  }
+
+  basemapWebglAvailable() {
+    try {
+      const canvas = document.createElement("canvas")
+      return Boolean(
+        canvas.getContext("webgl2") ||
+        canvas.getContext("webgl") ||
+        canvas.getContext("experimental-webgl")
+      )
+    } catch {
+      return false
+    }
+  }
+
   addBasemap() {
+    // Raster radar tiles do not need WebGL. The vector basemap does, and
+    // MapLibre throws from setView when the browser cannot create a context.
+    if (!this.basemapWebglAvailable()) {
+      this.addEsriBasemapFallback()
+      return
+    }
+
     const styleUrl = cartoDarkMatterStyleUrl(this.cartoApiKeyValue)
 
     try {
@@ -167,12 +200,11 @@ export default class extends Controller {
         style: styleUrl,
         interactive: false,
       })
+      this.basemap.addTo(this.map)
     } catch {
       this.addEsriBasemapFallback()
       return
     }
-
-    this.basemap.addTo(this.map)
 
     const glMap = this.basemap.getMaplibreMap?.()
     if (glMap) {
@@ -195,8 +227,12 @@ export default class extends Controller {
     if (this.basemapFallback) return
     this.basemapFallback = true
 
-    if (this.basemap && this.map?.hasLayer(this.basemap)) {
-      this.map.removeLayer(this.basemap)
+    if (this.basemap && this.map) {
+      try {
+        if (this.map.hasLayer(this.basemap)) this.map.removeLayer(this.basemap)
+      } catch {
+        // A half-initialized MapLibre layer can throw while being removed.
+      }
     }
     this.basemap = null
 
