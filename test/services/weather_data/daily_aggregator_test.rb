@@ -128,6 +128,48 @@ class WeatherData::DailyAggregatorTest < ActiveSupport::TestCase
     assert_equal "12:00", entry.low_pressure_time
   end
 
+  test "ignores dropout pressure samples when aggregating a day" do
+    zone = ActiveSupport::TimeZone["America/Los_Angeles"]
+    start_time = zone.local(@date.year, @date.month, @date.day, 10, 0, 0)
+
+    WeatherMeasurement.create!(
+      reading_date_time: start_time,
+      barometer_abs: 1010.0,
+      barometer_rel: 1012.0,
+      gust_speed: 5.0,
+      humidity: 60,
+      light: 1000.0,
+      rain_day: 0.0,
+      rain_rate: 0.0,
+      temperature: 20.0,
+      uv: 3,
+      uvi: 3.0,
+      wind_dir: 180,
+      wind_speed: 3.0
+    )
+    WeatherMeasurement.create!(
+      reading_date_time: start_time + 1.hour,
+      barometer_abs: 0.0,
+      barometer_rel: 0.0,
+      gust_speed: 6.0,
+      humidity: 55,
+      light: 1200.0,
+      rain_day: 0.0,
+      rain_rate: 0.0,
+      temperature: 22.0,
+      uv: 4,
+      uvi: 4.0,
+      wind_dir: 200,
+      wind_speed: 4.0
+    )
+
+    entry = WeatherData::DailyAggregator.new(@date).aggregate
+
+    assert_in_delta 1010.0, entry.mean_pressure, 0.5
+    assert_in_delta 1010.0, entry.high_pressure, 0.5
+    assert_in_delta 1010.0, entry.low_pressure, 0.5
+  end
+
   test "daily rain follows the station counter instead of the peak reading" do
     zone = ActiveSupport::TimeZone["America/Los_Angeles"]
     date = Date.new(2024, 6, 15)

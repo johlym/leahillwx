@@ -57,14 +57,18 @@ class Aqi < ApplicationRecord
   def self.daily_averages(from:, to:, zone: "America/Los_Angeles")
     rows = with_observation
       .where(observed_at: from..to)
-      .pluck(:observed_at, :pm2_5, :epa_aqi)
+      .pluck(:observed_at, :pm2_5, :epa_aqi, :source)
 
     rows
-      .group_by { |observed_at, _, _| observed_at.in_time_zone(zone).to_date }
+      .group_by { |observed_at, _, _, _| observed_at.in_time_zone(zone).to_date }
       .sort_by(&:first)
       .map do |date, day_rows|
-        pm_values = day_rows.map { |_, pm, _| pm }.compact
-        aqi_values = day_rows.map { |_, _, aqi| aqi }.compact
+        # AirNow is the monitor of record. OpenWeather fills a day only when
+        # that day has no AirNow readings — its pollution feed can be hours off.
+        airnow_rows = day_rows.select { |_, _, _, source| source == "airnow" }
+        chosen = airnow_rows.any? ? airnow_rows : day_rows
+        pm_values = chosen.map { |_, pm, _, _| pm }.compact
+        aqi_values = chosen.map { |_, _, aqi, _| aqi }.compact
         pm2_5 = pm_values.any? ? (pm_values.sum / pm_values.size.to_f).round(2) : nil
         epa_aqi =
           if aqi_values.any?

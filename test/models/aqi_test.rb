@@ -135,4 +135,21 @@ class AqiTest < ActiveSupport::TestCase
     assert_in_delta 3.0, series.first[:pm2_5], 0.01
     assert_in_delta 15.0, series.first[:epa_aqi], 0.01
   end
+
+  test "daily_averages prefers AirNow and keeps OpenWeather on days with no monitor reading" do
+    zone = ActiveSupport::TimeZone["America/Los_Angeles"]
+    airnow_day = zone.local(2026, 7, 13, 10)
+    openweather_day = zone.local(2026, 7, 14, 10)
+    Aqi.upsert_reading!(observed_at: airnow_day.utc, pm2_5: 2.0, source: "airnow", epa_aqi: 10)
+    Aqi.upsert_reading!(observed_at: (airnow_day + 1.hour).utc, pm2_5: 40.0, source: "openweather", epa_aqi: 110)
+    Aqi.upsert_reading!(observed_at: openweather_day.utc, pm2_5: 8.0, source: "openweather", epa_aqi: 33)
+
+    series = Aqi.daily_averages(from: airnow_day.beginning_of_day, to: openweather_day.end_of_day)
+    by_date = series.index_by { |row| row[:date] }
+
+    assert_in_delta 2.0, by_date[Date.new(2026, 7, 13)][:pm2_5], 0.01
+    assert_in_delta 10.0, by_date[Date.new(2026, 7, 13)][:epa_aqi], 0.01
+    assert_in_delta 8.0, by_date[Date.new(2026, 7, 14)][:pm2_5], 0.01
+    assert_in_delta 33.0, by_date[Date.new(2026, 7, 14)][:epa_aqi], 0.01
+  end
 end

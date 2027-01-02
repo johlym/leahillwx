@@ -68,6 +68,15 @@ class RecordCalculatorTest < ActiveSupport::TestCase
     assert_in_delta low, record.lowest_pressure, 0.2
     assert record.largest_pressure_swing.positive?
     refute_in_delta 1000.3, record.highest_pressure, 1.0
+
+    WeatherMeasurement.create!(measurement_attrs(
+      reading_date_time: Time.zone.parse("2024-06-15 18:00:00"),
+      barometer_abs: 0.0,
+      barometer_rel: 0.0
+    ))
+    record = RecordCalculator.new(scope: "yearly", year: 2024).calculate_and_save!
+    assert_in_delta low, record.lowest_pressure, 0.2
+    assert record.lowest_pressure >= 850
   ensure
     previous.nil? ? ENV.delete("LOCATION_ELEVATION_FT") : ENV["LOCATION_ELEVATION_FT"] = previous
   end

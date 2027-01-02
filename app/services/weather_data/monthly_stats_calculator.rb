@@ -92,27 +92,33 @@ module WeatherData
     end
 
     def calculate_monthly_mean_pressure(entries)
-      pressures = entries.map(&:mean_pressure).compact
+      pressures = plausible_pressures(entries, :mean_pressure)
       return nil if pressures.empty?
       pressures.sum / pressures.size
     end
 
     def calculate_month_high_pressure(entries)
-      entries.map(&:high_pressure).compact.max
+      plausible_pressures(entries, :high_pressure).max
     end
 
     def find_high_pressure_day(entries)
-      entry = entries.max_by { |e| e.high_pressure || -Float::INFINITY }
+      entry = entries.select { |e| SeaLevelPressure.plausible?(e.high_pressure) }
+                     .max_by(&:high_pressure)
       entry&.day
     end
 
     def calculate_month_low_pressure(entries)
-      entries.map(&:low_pressure).compact.min
+      plausible_pressures(entries, :low_pressure).min
     end
 
     def find_low_pressure_day(entries)
-      entry = entries.min_by { |e| e.low_pressure || Float::INFINITY }
+      entry = entries.select { |e| SeaLevelPressure.plausible?(e.low_pressure) }
+                     .min_by(&:low_pressure)
       entry&.day
+    end
+
+    def plausible_pressures(entries, field)
+      entries.map(&field).select { |value| SeaLevelPressure.plausible?(value) }
     end
 
     def calculate_monthly_dominant_wind(entries)

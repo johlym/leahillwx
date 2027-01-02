@@ -49,6 +49,14 @@ class SeaLevelPressureTest < ActiveSupport::TestCase
     assert_match(/EXP\(/, SeaLevelPressure.qff_sql(elevation_ft: 416))
   end
 
+  test "plausible? rejects sensor dropouts and keeps station weather" do
+    refute SeaLevelPressure.plausible?(nil)
+    refute SeaLevelPressure.plausible?(0)
+    refute SeaLevelPressure.plausible?(449.6)
+    assert SeaLevelPressure.plausible?(1015.2)
+    refute SeaLevelPressure.plausible?(1100)
+  end
+
   test "reads LOCATION_ELEVATION_FT when elevation is omitted" do
     previous = ENV["LOCATION_ELEVATION_FT"]
     ENV["LOCATION_ELEVATION_FT"] = "416"

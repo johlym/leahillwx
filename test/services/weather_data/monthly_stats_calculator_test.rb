@@ -55,6 +55,19 @@ class WeatherData::MonthlyStatsCalculatorTest < ActiveSupport::TestCase
     assert_equal 1, @report.month_low_pressure_day
   end
 
+  test "ignores implausible pressure when calculating monthly stats" do
+    @report.entries.create!(day: 3, mean_temp: 50.0, high_temp: 60.0, low_temp: 40.0, rain: 0.0,
+                            mean_pressure: 449.6, high_pressure: 1010.0, low_pressure: 43.0)
+
+    calculator = WeatherData::MonthlyStatsCalculator.new(@report)
+    calculator.calculate
+
+    @report.reload
+    assert_equal 1011.0, @report.month_mean_pressure
+    assert_equal 1020.0, @report.month_high_pressure
+    assert_equal 1005.0, @report.month_low_pressure
+  end
+
   test "should handle report with no entries" do
     empty_report = Report.create!(year: 2024, month: 2)
     calculator = WeatherData::MonthlyStatsCalculator.new(empty_report)

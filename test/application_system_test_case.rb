@@ -10,6 +10,11 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
     # Chrome startup can exceed Ferrum's 10s default under CI load
     # (`Ferrum::ProcessTimeoutError: Browser did not produce websocket url`).
     process_timeout: 30,
-    browser_options: { "no-sandbox": nil }
+    browser_options: {
+      "no-sandbox": nil,
+      # Headless Chrome on GPU-less CI no longer falls back to SwiftShader.
+      # Without this flag, MapLibre cannot create a WebGL context.
+      "enable-unsafe-swiftshader": nil
+    }
   }
 end
